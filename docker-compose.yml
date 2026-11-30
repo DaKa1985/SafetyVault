@@ -10,6 +10,15 @@ services:
       - ACCEPT_EULA=Y
       - MSSQL_SA_PASSWORD=${MSSQL_SA_PASSWORD}
     restart: unless-stopped
-
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite
+    container_name: safetyvault-azurite
+    ports:
+      - "127.0.0.1:10000:10000"
+    volumes:
+      - azuritedata:/data
+    command: azurite-blob --blobHost 0.0.0.0 --location /data
+    restart: unless-stopped
 volumes:
   sqldata:
+  azuritedata:
