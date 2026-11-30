@@ -13,7 +13,7 @@ namespace SafetyVault.Api.Data
         public DbSet<ChecklistItem> ChecklistItems => Set<ChecklistItem>();
         public DbSet<StockBatch> StockBatches => Set<StockBatch>();
         public DbSet<User> Users => Set<User>();
-
+        public DbSet<Document> Documents => Set<Document>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -89,6 +89,37 @@ namespace SafetyVault.Api.Data
                 .WithMany()
                 .HasForeignKey(i => i.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
+            //Dokument-Metadaten: Datei liegt verschlüsselt im Blob-Storage
+            modelBuilder.Entity<Document>()
+                .HasOne(d => d.User)
+                .WithMany()
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+            modelBuilder.Entity<Document>()
+                .Property(d => d.FileName)
+                .HasMaxLength(255)
+                .IsRequired();
+            modelBuilder.Entity<Document>()
+                .Property(d => d.ContentType)
+                .HasMaxLength(100)
+                .IsRequired();
+            modelBuilder.Entity<Document>()
+                .Property(d => d.BlobName)
+                .HasMaxLength(100)
+                .IsRequired();
+            modelBuilder.Entity<Document>()
+                .Property(d => d.Nonce)
+                .HasMaxLength(12)
+                .IsFixedLength()
+                .IsRequired();
+            modelBuilder.Entity<Document>()
+                .Property(d => d.Tag)
+                .HasMaxLength(16)
+                .IsFixedLength()
+                .IsRequired();
+            modelBuilder.Entity<Document>()
+                .HasIndex(d => d.BlobName)
+                .IsUnique();
         }
     }
 }
