@@ -1,24 +1,25 @@
 # SafetyVault
 
 SafetyVault hilft dabei, auf Notfälle vorbereitet zu sein: Es verwaltet Checklisten für
-Notfallrucksäcke, behält die Haltbarkeit von Vorräten im Blick und soll wichtige Dokumente
-verschlüsselt speichern, damit man sie im Ernstfall von überall abrufen kann.
+Notfallrucksäcke, behält die Haltbarkeit von Vorräten im Blick und speichert wichtige Dokumente
+verschlüsselt, damit man sie im Ernstfall von überall abrufen kann.
 
 Das Projekt entstand als Übungsprojekt zur Vorbereitung auf meine Abschlussprüfung als
 Fachinformatiker für Anwendungsentwicklung. Es vereint eine WPF-Desktop-App (MVVM) mit einer ASP.NET Core Web API,
-einer SQL-Server-Datenbank im Docker-Container und JWT-Authentifizierung. Geplant sind ein
-Web-Client für das Smartphone und die Anbindung an Azure.
+einer SQL-Server-Datenbank im Docker-Container und JWT-Authentifizierung. Dokumente werden in der API mit
+AES-256-GCM verschlüsselt und im Azure Blob Storage abgelegt (lokal mit dem Emulator Azurite). Geplant sind ein
+Web-Client für das Smartphone und das Deployment nach Azure.
 
 ## Funktionen
 
-| Modul              | Beschreibung                                                                                                          | Stand      |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------- | ---------- |
-| Checklisten        | Eigene Checklisten anlegen, Artikel mit Soll- und Ist-Menge zuordnen und als gepackt abhaken                          | ✅ fertig  |
-| Vorräte            | Chargen mit Menge und Mindesthaltbarkeitsdatum erfassen; eine Ampel zeigt, was bald abläuft                           | ✅ fertig  |
-| Benutzerkonten     | Registrierung und Anmeldung per JWT, Login und Logout im Desktop-Client; jeder Benutzer sieht nur seine eigenen Daten | ✅ fertig  |
-| Dokumenten-Tresor  | Wichtige Unterlagen verschlüsselt in der Cloud (Azure Blob Storage) ablegen                                           | 🗓️ geplant |
-| Web-Zugriff        | Checklisten und Dokumente unterwegs per Smartphone oder Browser abrufen (Blazor)                                      | 🗓️ geplant |
-| Benachrichtigungen | Hinweise auf ablaufende Vorräte (Azure Service Bus)                                                                   | 🗓️ geplant |
+| Modul              | Beschreibung                                                                                                          | Stand        |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------- | ------------ |
+| Checklisten        | Eigene Checklisten anlegen, Artikel mit Soll- und Ist-Menge zuordnen und als gepackt abhaken                          | ✅ fertig    |
+| Vorräte            | Chargen mit Menge und Mindesthaltbarkeitsdatum erfassen; eine Ampel zeigt, was bald abläuft                           | ✅ fertig    |
+| Benutzerkonten     | Registrierung und Anmeldung per JWT, Login und Logout im Desktop-Client; jeder Benutzer sieht nur seine eigenen Daten | ✅ fertig    |
+| Dokumenten-Tresor  | Wichtige Unterlagen (PDF, JPG, PNG) verschlüsselt im Blob Storage ablegen und wieder abrufen                          | 🚧 in Arbeit |
+| Web-Zugriff        | Checklisten und Dokumente unterwegs per Smartphone oder Browser abrufen (Blazor)                                      | 🗓️ geplant   |
+| Benachrichtigungen | Hinweise auf ablaufende Vorräte (Azure Service Bus)                                                                   | 🗓️ geplant   |
 
 ## Screenshots
 
@@ -28,15 +29,15 @@ Web-Client für das Smartphone und die Anbindung an Azure.
 
 ## Architektur
 
-Ein zentrales Backend versorgt alle Clients. Die Clients greifen nie direkt auf die Datenbank zu,
-sondern nur über die API.
+Ein zentrales Backend versorgt alle Clients. Die Clients greifen nie direkt auf die Datenbank oder den
+Dateispeicher zu, sondern nur über die API.
 
 ```mermaid
 flowchart LR
     WPF[WPF-Desktop-App<br/>MVVM] -->|HTTPS + JWT| API[ASP.NET Core<br/>Web API]
     WEB[Web-Client<br/>Blazor 🗓️] -.->|HTTPS + JWT| API
     API -->|EF Core| DB[(SQL Server<br/>Docker)]
-    API -.-> BLOB[(Azure Blob<br/>Storage 🗓️)]
+    API -->|AES-256-GCM verschlüsselt| BLOB[(Azure Blob Storage<br/>lokal: Azurite 🚧)]
     API -.-> BUS[Azure<br/>Service Bus 🗓️]
 ```
 
@@ -52,6 +53,8 @@ von API und Clients genutzt.
 - ASP.NET Core Web API (REST)
 - Entity Framework Core (Code-First, Migrationen)
 - MS SQL Server 2022 im Docker-Container, Docker Compose, Portainer
+- Azure Blob Storage SDK, lokal gegen den Emulator Azurite (Docker)
+- Verschlüsselung mit AES-256-GCM (`System.Security.Cryptography`)
 - Authentifizierung mit JWT, Kennwörter als Hash
 - Unit-Tests mit xUnit
 - Git & GitHub
@@ -59,7 +62,7 @@ von API und Clients genutzt.
 **Geplant 🗓️**
 
 - Blazor (Web-Client)
-- Azure Blob Storage, Azure Service Bus, Azure App Service
+- Azure (Blob Storage in der Cloud, Key Vault, Service Bus, App Service)
 - Containerisierung der API & CI/CD mit GitHub Actions
 - Integrationstests
 
@@ -78,6 +81,12 @@ von API und Clients genutzt.
 - **Datenhoheit:** Jeder Benutzer sieht nur seine eigenen Daten. Die Benutzer-Id kommt ausschließlich
   aus dem geprüften Token, nie aus der Anfrage; fremde Datensätze werden mit `404` beantwortet
   (Schutz vor IDOR). Namen sind pro Benutzer eindeutig, damit keine Fehlermeldung fremde Daten verrät.
+- **Dokumenten-Tresor mit eigener Verschlüsselung:** Dateien werden in der API mit AES-256-GCM verschlüsselt,
+  bevor sie in den Blob Storage gehen – zusätzlich zur Verschlüsselung des Cloud-Anbieters (Defense in Depth).
+  Der Authentifizierungs-Tag deckt jede Manipulation auf. Der Schlüssel liegt nie im Repo und nie neben den Daten.
+- **Katalog und Regal:** Metadaten (Name, Typ, Größe, Nonce, Tag) liegen in SQL, die verschlüsselte Datei im
+  Blob Storage unter einem nichtssagenden Namen `{userId}/{GUID}`. Gespeichert wird nur der Blob-Name, keine Adresse –
+  der Wechsel von Azurite zu Azure ist reine Konfiguration.
 - **Login im Desktop-Client:** Der Token wird im gemeinsam genutzten `HttpClient` hinterlegt, Daten werden
   erst nach der Anmeldung geladen, und beim Abmelden werden Token und Eingabefelder geleert.
 - **Keine Geheimnisse im Repo:** User Secrets und `.env`; die Git-Historie ist mit gitleaks geprüft.
@@ -90,17 +99,18 @@ von API und Clients genutzt.
 ### Voraussetzungen
 
 - Windows mit [.NET 10 SDK](https://dotnet.microsoft.com/download) (der WPF-Client läuft nur unter Windows)
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) für SQL Server
-  (das SQL-Server-Image gibt es nur für x86-64; auf ARM-Rechnern einen lokal installierten SQL Server verwenden)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) für SQL Server und Azurite
+  (das SQL-Server-Image gibt es nur für x86-64; auf ARM-Rechnern einen lokal installierten SQL Server verwenden –
+  Azurite läuft auch auf ARM)
 - EF-Core-Werkzeug: `dotnet tool install --global dotnet-ef`
 
-### 1. Datenbank starten
+### 1. Datenbank und Dateispeicher starten
 
 ```powershell
 git clone https://github.com/DaKa1985/SafetyVault.git
 cd SafetyVault
 copy .env.example .env        # in .env ein eigenes, starkes sa-Kennwort eintragen
-docker compose up -d
+docker compose up -d          # startet SQL Server, Azurite und Portainer
 ```
 
 ### 2. Geheimnisse der API setzen (User Secrets, landen nicht im Repo)
@@ -113,6 +123,14 @@ dotnet user-secrets set "ConnectionStrings:SafetyVaultDb" "Server=127.0.0.1,1433
 $bytes = New-Object byte[] 64
 [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
 dotnet user-secrets set "Jwt:SigningKey" ([Convert]::ToBase64String($bytes)) --project src\SafetyVault.Api
+
+# Zufälliger Schlüssel für die Dokumenten-Verschlüsselung (32 Bytes = AES-256, Base64)
+$bytes = New-Object byte[] 32
+[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+dotnet user-secrets set "Vault:EncryptionKey" ([Convert]::ToBase64String($bytes)) --project src\SafetyVault.Api
+
+# Blob Storage: lokaler Emulator Azurite (öffentlicher Entwicklungs-Wert, kein echtes Geheimnis)
+dotnet user-secrets set "ConnectionStrings:BlobStorage" "UseDevelopmentStorage=true" --project src\SafetyVault.Api
 ```
 
 ### 3. Datenbank anlegen und API starten
@@ -123,7 +141,8 @@ dotnet ef database update --project src\SafetyVault.Api
 dotnet run --project src\SafetyVault.Api --launch-profile https
 ```
 
-Die API läuft dann unter `https://localhost:7247`.
+Die API läuft dann unter `https://localhost:7247`. Beim Start legt sie den Blob-Container `documents` an, falls er
+noch fehlt – Azurite muss dafür laufen.
 
 ### 4. Benutzer registrieren
 
@@ -153,7 +172,8 @@ dotnet test
 - [x] Registrierung und Login mit JWT
 - [x] Datenhoheit pro Benutzer, Login und Logout im WPF-Client
 - [x] Eigene Checklisten anlegen
-- [ ] Dokumenten-Tresor mit Verschlüsselung und Azure Blob Storage
+- [x] Verschlüsselung (AES-256-GCM) und Anbindung an Blob Storage mit Azurite
+- [ ] Dokumente hochladen und abrufen (API + WPF)
 - [ ] Web-Client mit Blazor (Dokumente und Checklisten abrufen)
 - [ ] Benachrichtigungen über Azure Service Bus
 - [ ] Integrationstests
