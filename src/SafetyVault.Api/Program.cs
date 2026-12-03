@@ -18,16 +18,20 @@ var blobConnectionString = builder.Configuration.GetConnectionString("BlobStorag
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 builder.Services.AddControllers();
+
 builder.Services.AddScoped<IChecklistService, ChecklistService>();
 builder.Services.AddScoped<IItemService, ItemService>();
 builder.Services.AddScoped<IStockBatchService, StockBatchService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IDocumentService, DocumentService>();
+
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ITokenService, TokenService>();
 builder.Services.AddSingleton<IDocumentEncryptionService, AesGcmDocumentEncryptionService>();
 builder.Services.AddSingleton(new BlobServiceClient(blobConnectionString));
 builder.Services.AddSingleton(sp => sp.GetRequiredService<BlobServiceClient>().GetBlobContainerClient("documents"));
+
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(connectionString));
 

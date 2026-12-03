@@ -1,0 +1,80 @@
+﻿using Azure.Storage.Blobs;
+using SafetyVault.Api.Data;
+using SafetyVault.Api.Entities;
+using SafetyVault.Shared.Models;
+
+namespace SafetyVault.Api.Services
+{
+    public class DocumentService : IDocumentService
+    {
+        private readonly AppDbContext _db;
+        private readonly BlobContainerClient _container;
+        private readonly IDocumentEncryptionService _encryption;
+        private readonly TimeProvider _timeProvider;
+
+        public DocumentService(
+            AppDbContext db,
+            BlobContainerClient container,
+            IDocumentEncryptionService encryption,
+            TimeProvider timeProvider)
+        {
+            _db = db;
+            _container = container;
+            _encryption = encryption;
+            _timeProvider = timeProvider;
+        }
+
+        public async Task<DocumentDto> UploadAsync(
+            int userId,
+            string fileName,
+            string contentType,
+            byte[] content,
+            CancellationToken cancellationToken = default)
+        {
+            // Verschlüsseln des Inhalts
+            var payload = _encryption.Encrypt(content);
+
+            // Speichern des verschlüsselten Inhalts in Azure Blob Storage
+            var blobName = $"{userId}/{Guid.NewGuid()}";
+
+            // Hochladen des verschlüsselten Inhalts in den Blob Storage
+            await _container.UploadBlobAsync(
+                blobName, BinaryData.FromBytes(payload.Ciphertext), cancellationToken);
+
+            // Erstellen des Dokumenteintrags in der Datenbank
+            var document = new Document
+            {
+                UserId = userId,
+                FileName = fileName,
+                ContentType = contentType,
+                SizeBytes = content.Length,
+                UploadedAt = _timeProvider.GetUtcNow(),
+                BlobName = blobName,
+                Nonce = payload.Nonce,
+                Tag = payload.Tag
+            };
+
+            _db.Documents.Add(document);
+
+            try
+            {
+                await _db.SaveChangesAsync(cancellationToken);
+            }
+            catch
+            {
+                // Wenn das Speichern in der Datenbank fehlschlägt, löschen wir den Blob, um Inkonsistenzen zu vermeiden
+                await _container.DeleteBlobIfExistsAsync(blobName);
+                throw;
+            }
+
+            return new DocumentDto
+            {
+                Id = document.Id,
+                FileName = document.FileName,
+                ContentType = document.ContentType,
+                SizeBytes = document.SizeBytes,
+                UploadedAt = document.UploadedAt
+            };
+        }
+    }
+}

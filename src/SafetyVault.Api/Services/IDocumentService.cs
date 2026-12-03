@@ -1,0 +1,14 @@
+﻿using SafetyVault.Shared.Models;
+
+namespace SafetyVault.Api.Services
+{
+    public interface IDocumentService
+    {
+        Task<DocumentDto> UploadAsync(
+            int userId,
+            string fileName,
+            string contentType,
+            byte[] content,
+            CancellationToken cancellationToken = default);
+    }
+}
