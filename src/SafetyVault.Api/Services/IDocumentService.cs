@@ -10,5 +10,9 @@ namespace SafetyVault.Api.Services
             string contentType,
             byte[] content,
             CancellationToken cancellationToken = default);
+
+        Task<IEnumerable<DocumentDto>> GetAllAsync(
+            int userId,
+            CancellationToken cancellationToken = default);
     }
 }

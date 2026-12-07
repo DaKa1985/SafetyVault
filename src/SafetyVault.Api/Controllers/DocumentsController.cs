@@ -22,6 +22,14 @@ namespace SafetyVault.Api.Controllers
             _documentService = documentService;
         }
 
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<DocumentDto>>> GetAll(CancellationToken cancellationToken)
+        {
+            var userId = User.GetUserId();
+            var documents = await _documentService.GetAllAsync(userId, cancellationToken);
+            return Ok(documents);
+        }
+
         [HttpPost]
         public async Task<ActionResult<DocumentDto>> Upload(
             IFormFile file,

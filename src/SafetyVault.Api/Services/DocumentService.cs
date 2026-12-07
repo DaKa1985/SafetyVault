@@ -1,4 +1,5 @@
 ﻿using Azure.Storage.Blobs;
+using Microsoft.EntityFrameworkCore;
 using SafetyVault.Api.Data;
 using SafetyVault.Api.Entities;
 using SafetyVault.Shared.Models;
@@ -75,6 +76,25 @@ namespace SafetyVault.Api.Services
                 SizeBytes = document.SizeBytes,
                 UploadedAt = document.UploadedAt
             };
+        }
+
+        public async Task<IEnumerable<DocumentDto>> GetAllAsync(
+            int userId,
+            CancellationToken cancellationToken = default)
+        {
+            var documents = await _db.Documents
+                .Where(d => d.UserId == userId)
+                .OrderBy(d  => d.FileName)
+                .Select(d => new DocumentDto
+                {
+                    Id = d.Id,
+                    FileName = d.FileName,
+                    ContentType = d.ContentType,
+                    SizeBytes = d.SizeBytes,
+                    UploadedAt = d.UploadedAt
+                })
+                .ToListAsync(cancellationToken);
+            return documents;
         }
     }
 }
