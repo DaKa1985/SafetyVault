@@ -30,6 +30,20 @@ namespace SafetyVault.Api.Controllers
             return Ok(documents);
         }
 
+        [HttpGet("{id:int}")]
+        public async Task<IActionResult> Download(
+            int id,
+            CancellationToken cancellationToken)
+        {
+            var userId = User.GetUserId();
+            var result = await _documentService.DownloadAsync(userId, id, cancellationToken);
+            if (result is null)
+            {
+                return NotFound();
+            }
+            return File(result.Content, result.ContentType, result.FileName);
+        }
+
         [HttpPost]
         public async Task<ActionResult<DocumentDto>> Upload(
             IFormFile file,

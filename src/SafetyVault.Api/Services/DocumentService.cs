@@ -84,7 +84,7 @@ namespace SafetyVault.Api.Services
         {
             var documents = await _db.Documents
                 .Where(d => d.UserId == userId)
-                .OrderBy(d  => d.FileName)
+                .OrderBy(d => d.FileName)
                 .Select(d => new DocumentDto
                 {
                     Id = d.Id,
@@ -95,6 +95,31 @@ namespace SafetyVault.Api.Services
                 })
                 .ToListAsync(cancellationToken);
             return documents;
+        }
+
+        public async Task<DocumentDownloadResult?> DownloadAsync(
+            int userId,
+            int documentId,
+            CancellationToken cancellationToken = default)
+        {
+            var document = await _db.Documents
+                .FirstOrDefaultAsync(d => d.Id == documentId && d.UserId == userId, cancellationToken);
+            if (document is null)
+            {
+                return null;
+            }
+
+            // Herunterladen des verschlüsselten Inhalts aus Azure Blob Storage
+            var blobClient = _container.GetBlobClient(document.BlobName);
+            var downloadResponse = await blobClient.DownloadContentAsync(cancellationToken);
+            var ciphertext = downloadResponse.Value.Content.ToArray();
+
+            // Entschlüsseln des Inhalts
+            var decryptedContent = _encryption.Decrypt(ciphertext, document.Nonce, document.Tag);
+            return new DocumentDownloadResult(
+                Content: decryptedContent,
+                FileName: document.FileName,
+                ContentType: document.ContentType);
         }
     }
 }

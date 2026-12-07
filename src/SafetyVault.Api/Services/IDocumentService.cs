@@ -14,5 +14,10 @@ namespace SafetyVault.Api.Services
         Task<IEnumerable<DocumentDto>> GetAllAsync(
             int userId,
             CancellationToken cancellationToken = default);
+
+        Task<DocumentDownloadResult?> DownloadAsync(
+            int userId,
+            int documentId,
+            CancellationToken cancellationToken = default);
     }
 }
