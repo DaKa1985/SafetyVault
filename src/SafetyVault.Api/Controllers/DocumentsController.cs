@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Mvc;
 using SafetyVault.Api.Extensions;
 using SafetyVault.Api.Services;
+using SafetyVault.Api.Validation;
 using SafetyVault.Shared.Models;
 
 namespace SafetyVault.Api.Controllers
@@ -13,15 +14,6 @@ namespace SafetyVault.Api.Controllers
     {
         private const long MaxFileSizeBytes = 10 * 1024 * 1024; // 10 MB
         private const int MaxFileNameLength = 255;
-
-        // Whitelist: nur bekannte, sinnvolle Dateitypen
-        private static readonly HashSet<string> AllowedContentTypes =
-            new(StringComparer.OrdinalIgnoreCase)
-            {
-                "application/pdf",
-                "image/jpeg",
-                "image/png"
-            };
 
         private readonly IDocumentService _documentService;
 
@@ -47,12 +39,6 @@ namespace SafetyVault.Api.Controllers
                     statusCode: StatusCodes.Status400BadRequest);
             }
 
-            if (!AllowedContentTypes.Contains(file.ContentType))
-            {
-                return Problem(detail: "Erlaubt sind nur PDF, JPG und PNG.",
-                    statusCode: StatusCodes.Status400BadRequest);
-            }
-
             // Pfadanteile vom Client entfernen – nur der reine Dateiname zählt
             var fileName = Path.GetFileName(file.FileName);
 
@@ -65,10 +51,18 @@ namespace SafetyVault.Api.Controllers
             using var memory = new MemoryStream();
             await file.CopyToAsync(memory, cancellationToken);
 
+            var content = memory.ToArray();
+
+            if (!FileSignatureValidator.IsValid(file.ContentType, content))
+            {
+                return Problem(detail: "Inhalt muss zum Dateityp passen. Erlaubte Dateitypen: pdf, png, jpg.",
+                    statusCode: StatusCodes.Status400BadRequest);
+            }
+
             var userId = User.GetUserId();
 
             var dto = await _documentService.UploadAsync(
-                userId, fileName, file.ContentType, memory.ToArray(), cancellationToken);
+                userId, fileName, file.ContentType, content, cancellationToken);
 
             return Created($"/api/documents/{dto.Id}", dto);
         }
