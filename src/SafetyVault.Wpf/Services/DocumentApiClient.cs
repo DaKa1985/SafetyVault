@@ -67,6 +67,13 @@ namespace SafetyVault.Wpf.Services
             content.Add(fileContent, "file", fileName);
 
             var response = await _httpClient.PostAsync("api/documents", content);
+
+            if (response.StatusCode == HttpStatusCode.BadRequest)
+            {
+                var problem = await response.Content.ReadFromJsonAsync<ApiProblem>();
+                throw new InvalidOperationException(problem?.Detail ?? "Die Datei wurde von der API abgelehnt.");
+            }
+
             response.EnsureSuccessStatusCode();
 
             return await response.Content.ReadFromJsonAsync<DocumentDto>()
