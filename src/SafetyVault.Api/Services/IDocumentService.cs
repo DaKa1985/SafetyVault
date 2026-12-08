@@ -19,5 +19,10 @@ namespace SafetyVault.Api.Services
             int userId,
             int documentId,
             CancellationToken cancellationToken = default);
+
+        Task<bool> DeleteAsync(
+            int userId,
+            int documentId,
+            CancellationToken cancellationToken = default);
     }
 }

@@ -12,17 +12,20 @@ namespace SafetyVault.Api.Services
         private readonly BlobContainerClient _container;
         private readonly IDocumentEncryptionService _encryption;
         private readonly TimeProvider _timeProvider;
+        private readonly ILogger<DocumentService> _logger;
 
         public DocumentService(
             AppDbContext db,
             BlobContainerClient container,
             IDocumentEncryptionService encryption,
-            TimeProvider timeProvider)
+            TimeProvider timeProvider,
+            ILogger<DocumentService> logger)
         {
             _db = db;
             _container = container;
             _encryption = encryption;
             _timeProvider = timeProvider;
+            _logger = logger;
         }
 
         public async Task<DocumentDto> UploadAsync(
@@ -120,6 +123,43 @@ namespace SafetyVault.Api.Services
                 Content: decryptedContent,
                 FileName: document.FileName,
                 ContentType: document.ContentType);
+        }
+
+        public async Task<bool> DeleteAsync(
+            int userId,
+            int documentId,
+            CancellationToken cancellationToken = default)
+        {
+            var document = await _db.Documents
+                .FirstOrDefaultAsync(d => d.Id == documentId && d.UserId == userId, cancellationToken);
+            if (document is null)
+            {
+                return false;
+            }
+
+            // Abrufen des Blob-Clients für das Dokument
+            var blobClient = _container.GetBlobClient(document.BlobName);
+
+            // Löschen des Dokumenteintrags aus der Datenbank
+            _db.Documents.Remove(document);
+            await _db.SaveChangesAsync(cancellationToken);
+
+            try
+            {
+                // Löschen des Blobs aus Azure Blob Storage
+                await blobClient.DeleteIfExistsAsync(cancellationToken: cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(
+                    ex,
+                    "Fehler beim Löschen des Blobs {BlobName} für Dokument {DocumentId}",
+                    document.BlobName, documentId);
+                // In diesem Fall kommt auch true zurück, da das Löschen der Zeile erfolgreich war.
+                // Der verwaiste Blob kann später bereinigt werden, Aufräumenroutine folgt separat.
+            }
+
+            return true;
         }
     }
 }

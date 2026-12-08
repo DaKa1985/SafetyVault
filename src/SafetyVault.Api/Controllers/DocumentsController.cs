@@ -88,5 +88,20 @@ namespace SafetyVault.Api.Controllers
 
             return Created($"/api/documents/{dto.Id}", dto);
         }
+
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> Delete(
+            int id,
+            CancellationToken cancellationToken)
+        {
+            var userId = User.GetUserId();
+            var deleted = await _documentService.DeleteAsync(userId, id, cancellationToken);
+            if (!deleted)
+            {
+                return NotFound();
+            }
+
+            return NoContent();
+        }
     }
 }
