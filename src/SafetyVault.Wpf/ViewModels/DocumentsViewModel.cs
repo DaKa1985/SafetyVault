@@ -2,6 +2,8 @@
 using SafetyVault.Wpf.Common;
 using SafetyVault.Wpf.Services;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.IO;
 using System.Net.Http;
 using System.Text.Json;
 using System.Windows.Input;
@@ -21,6 +23,7 @@ namespace SafetyVault.Wpf.ViewModels
             _dialogService = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
             _apiClient = apiClient ?? throw new ArgumentNullException(nameof(apiClient));
             DeleteCommand = new AsyncRelayCommand(DeleteAsync, CanDelete);
+            DownloadCommand = new AsyncRelayCommand(DownloadAsync, CanDownload);
         }
 
         public ObservableCollection<DocumentDto> Documents { get; } = new();
@@ -72,6 +75,7 @@ namespace SafetyVault.Wpf.ViewModels
         }
 
         public ICommand DeleteCommand { get; }
+        public ICommand DownloadCommand { get; }
 
         private async Task DeleteAsync()
         {
@@ -84,6 +88,52 @@ namespace SafetyVault.Wpf.ViewModels
             {
                 await _apiClient.DeleteDocumentAsync(document.Id);
                 Documents.Remove(document);
+            }
+            catch (HttpRequestException)
+            {
+                _dialogService.ShowError("Die Anwendung konnte den Server nicht erreichen. Prüfen Sie, ob die API läuft.");
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        private bool CanDownload() =>
+            SelectedDocument != null && !IsBusy;
+
+        private async Task DownloadAsync()
+        {
+            var document = SelectedDocument;
+            if (document == null) return;
+            var savePath = _dialogService.ShowSaveFileDialog(document.FileName);
+            if (string.IsNullOrEmpty(savePath)) return;
+            IsBusy = true;
+            try
+            {
+                var fileBytes = await _apiClient.DownloadDocumentAsync(document.Id);
+                if (fileBytes != null)
+                {
+                    await File.WriteAllBytesAsync(savePath, fileBytes);
+                    Process.Start(new ProcessStartInfo
+                    {
+                        FileName = savePath,
+                        UseShellExecute = true
+                    });
+                }
+                else
+                {
+                    _dialogService.ShowError("Das Dokument ist nicht mehr vorhanden.");
+                    Documents.Remove(document);
+                }
+            }
+            catch (IOException)
+            {
+                _dialogService.ShowError("Die Datei konnte nicht gespeichert werden. Ist sie möglicherweise schreibgeschützt oder wird von einer anderen Anwendung verwendet?");
+            }
+            catch (UnauthorizedAccessException)
+            {
+                _dialogService.ShowError("Die Datei konnte nicht gespeichert werden. Prüfen Sie die Berechtigungen.");
             }
             catch (HttpRequestException)
             {
