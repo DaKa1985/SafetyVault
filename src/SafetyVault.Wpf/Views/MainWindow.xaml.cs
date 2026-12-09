@@ -30,12 +30,14 @@ namespace SafetyVault.Wpf.Views
             var itemApiClient = new ItemApiClient(httpClient);
             var itemCatalogStore = new ItemCatalogStore(itemApiClient);
             var stockBatchApiClient = new StockBatchApiClient(httpClient);
+            var documentApiClient = new DocumentApiClient(httpClient);
 
             var checklistViewModel = new ChecklistViewModel(dialogService, apiClient, itemCatalogStore);
             var itemCatalogViewModel = new ItemCatalogViewModel(itemApiClient, dialogService, itemCatalogStore);
             var stockViewModel = new StockViewModel(stockBatchApiClient, itemCatalogStore, dialogService, TimeProvider.System);
+            var documentsViewModel = new DocumentsViewModel(dialogService, documentApiClient);
 
-            DataContext = new MainViewModel(checklistViewModel, itemCatalogViewModel, stockViewModel, loginViewModel);
+            DataContext = new MainViewModel(checklistViewModel, itemCatalogViewModel, stockViewModel, loginViewModel, documentsViewModel);
         }
     }
 }

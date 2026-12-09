@@ -25,15 +25,17 @@ namespace SafetyVault.Wpf.ViewModels
         public ItemCatalogViewModel ItemCatalog { get; }
         public StockViewModel Stock { get; }
         public LoginViewModel Login { get; }
+        public DocumentsViewModel Documents { get; }
         public event PropertyChangedEventHandler? PropertyChanged;
         public RelayCommand LogoutCommand { get; }
 
-        public MainViewModel(ChecklistViewModel checklists, ItemCatalogViewModel itemCatalog, StockViewModel stock, LoginViewModel login)
+        public MainViewModel(ChecklistViewModel checklists, ItemCatalogViewModel itemCatalog, StockViewModel stock, LoginViewModel login, DocumentsViewModel documents)
         {
             Checklists = checklists ?? throw new ArgumentNullException(nameof(checklists));
             ItemCatalog = itemCatalog ?? throw new ArgumentNullException(nameof(itemCatalog));
             Stock = stock ?? throw new ArgumentNullException(nameof(stock));
             Login = login ?? throw new ArgumentNullException(nameof(login));
+            Documents = documents ?? throw new ArgumentNullException(nameof(documents));
             Login.LoggedIn += OnLoggedIn;
             LogoutCommand = new RelayCommand(Logout);
         }
@@ -53,6 +55,7 @@ namespace SafetyVault.Wpf.ViewModels
             await Checklists.LoadAsync();
             await ItemCatalog.LoadItemsAsync();
             await Stock.LoadAsync();
+            await Documents.LoadAsync();
         }
     }
 }

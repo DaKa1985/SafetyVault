@@ -25,6 +25,9 @@
                 <TabItem Header="Vorräte">
                     <local:StockView DataContext="{Binding Stock}" />
                 </TabItem>
+                <TabItem Header="Dokumente">
+                    <local:DocumentsView DataContext="{Binding Documents}"/>
+                </TabItem>
             </TabControl>
         </DockPanel>
     </Grid>
