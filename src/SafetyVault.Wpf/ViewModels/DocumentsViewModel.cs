@@ -16,7 +16,6 @@ namespace SafetyVault.Wpf.ViewModels
         private readonly IDocumentApiClient _apiClient;
         private DocumentDto? _selectedDocument;
         private bool _isBusy;
-        private bool CanDelete() => SelectedDocument != null && !IsBusy;
 
         public DocumentsViewModel(IDialogService dialogService, IDocumentApiClient apiClient)
         {
@@ -24,6 +23,7 @@ namespace SafetyVault.Wpf.ViewModels
             _apiClient = apiClient ?? throw new ArgumentNullException(nameof(apiClient));
             DeleteCommand = new AsyncRelayCommand(DeleteAsync, CanDelete);
             DownloadCommand = new AsyncRelayCommand(DownloadAsync, CanDownload);
+            UploadCommand = new AsyncRelayCommand(UploadAsync, () => !IsBusy);
         }
 
         public ObservableCollection<DocumentDto> Documents { get; } = new();
@@ -76,7 +76,9 @@ namespace SafetyVault.Wpf.ViewModels
 
         public ICommand DeleteCommand { get; }
         public ICommand DownloadCommand { get; }
+        public ICommand UploadCommand { get; }
 
+        private bool CanDelete() => SelectedDocument != null && !IsBusy;
         private async Task DeleteAsync()
         {
             var document = SelectedDocument;
@@ -138,6 +140,42 @@ namespace SafetyVault.Wpf.ViewModels
             catch (HttpRequestException)
             {
                 _dialogService.ShowError("Die Anwendung konnte den Server nicht erreichen. Prüfen Sie, ob die API läuft.");
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        private async Task UploadAsync()
+        {
+            var filePath = _dialogService.ShowOpenFileDialog("Dokumente(*.pdf; *.jpg; *.jpeg; *.png)|*.pdf;*.jpg;*.jpeg;*.png");
+            if (string.IsNullOrEmpty(filePath)) return;
+            IsBusy = true;
+            try
+            {
+                await _apiClient.UploadDocumentAsync(filePath);
+                await LoadAsync(); // Dokumentenliste nach dem Hochladen aktualisieren
+            }
+            catch (IOException)
+            {
+                _dialogService.ShowError("Die Datei konnte nicht gelesen werden. Ist sie möglicherweise schreibgeschützt oder wird von einer anderen Anwendung verwendet?");
+            }
+            catch (UnauthorizedAccessException)
+            {
+                _dialogService.ShowError("Die Datei konnte nicht gelesen werden. Prüfen Sie die Berechtigungen.");
+            }
+            catch (HttpRequestException)
+            {
+                _dialogService.ShowError("Die Anwendung konnte den Server nicht erreichen. Prüfen Sie, ob die API läuft.");
+            }
+            catch (InvalidOperationException ex)
+            {
+                _dialogService.ShowError($"Hochladen nicht möglich: {ex.Message}");
+            }
+            catch (JsonException)
+            {
+                _dialogService.ShowError("Die Antwort des Servers war nicht lesbar.");
             }
             finally
             {
