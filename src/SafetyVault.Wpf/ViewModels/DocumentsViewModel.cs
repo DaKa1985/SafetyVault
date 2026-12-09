@@ -4,6 +4,7 @@ using SafetyVault.Wpf.Services;
 using System.Collections.ObjectModel;
 using System.Net.Http;
 using System.Text.Json;
+using System.Windows.Input;
 
 namespace SafetyVault.Wpf.ViewModels
 {
@@ -13,11 +14,13 @@ namespace SafetyVault.Wpf.ViewModels
         private readonly IDocumentApiClient _apiClient;
         private DocumentDto? _selectedDocument;
         private bool _isBusy;
+        private bool CanDelete() => SelectedDocument != null && !IsBusy;
 
         public DocumentsViewModel(IDialogService dialogService, IDocumentApiClient apiClient)
         {
             _dialogService = dialogService ?? throw new ArgumentNullException(nameof(dialogService));
             _apiClient = apiClient ?? throw new ArgumentNullException(nameof(apiClient));
+            DeleteCommand = new AsyncRelayCommand(DeleteAsync, CanDelete);
         }
 
         public ObservableCollection<DocumentDto> Documents { get; } = new();
@@ -61,6 +64,30 @@ namespace SafetyVault.Wpf.ViewModels
             catch (JsonException)
             {
                 _dialogService.ShowError("Die Antwort des Servers war nicht lesbar.");
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        public ICommand DeleteCommand { get; }
+
+        private async Task DeleteAsync()
+        {
+            var document = SelectedDocument;
+            if (document == null) return;
+
+            if (!_dialogService.Confirm($"Möchten Sie das Dokument '{document.FileName}' wirklich löschen?")) return;
+            IsBusy = true;
+            try
+            {
+                await _apiClient.DeleteDocumentAsync(document.Id);
+                Documents.Remove(document);
+            }
+            catch (HttpRequestException)
+            {
+                _dialogService.ShowError("Die Anwendung konnte den Server nicht erreichen. Prüfen Sie, ob die API läuft.");
             }
             finally
             {
