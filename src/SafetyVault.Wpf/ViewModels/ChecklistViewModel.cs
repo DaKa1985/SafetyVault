@@ -109,17 +109,17 @@ namespace SafetyVault.Wpf.ViewModels
                 NewItemQuantityText = "1";
                 Items.Add(ToChecklistItem(newItem));
             }
-            catch (HttpRequestException ex)
+            catch (HttpRequestException)
             {
-                _dialogService.ShowError($"Der Artikel konnte nicht hinzugefügt werden. - {ex.Message}");
+                _dialogService.ShowError("Die Anwendung konnte den Server nicht erreichen. Prüfen Sie, ob die API läuft.");
             }
-            catch (JsonException ex)
+            catch (JsonException)
             {
-                _dialogService.ShowError($"Die Antwort des Servers war nicht lesbar.- {ex.Message}");
+                _dialogService.ShowError("Die Antwort des Servers war nicht lesbar.");
             }
-            catch (InvalidOperationException ex)
+            catch (InvalidOperationException)
             {
-                _dialogService.ShowError($"Fehler beim Hinzufügen des Artikels: {ex.Message}");
+                _dialogService.ShowError("Der Artikel konnte nicht hinzugefügt werden. Die Antwort des Servers war leer.");
             }
             finally
             {
@@ -159,9 +159,9 @@ namespace SafetyVault.Wpf.ViewModels
                 await _apiClient.DeleteItemFromChecklistAsync(item.ChecklistId, item.Id);
                 Items.Remove(item);
             }
-            catch (HttpRequestException ex)
+            catch (HttpRequestException)
             {
-                _dialogService.ShowError($"Der Artikel konnte nicht gelöscht werden. - {ex.Message}");
+                _dialogService.ShowError("Die Anwendung konnte den Server nicht erreichen. Prüfen Sie, ob die API läuft.");
             }
             finally
             {
@@ -201,13 +201,13 @@ namespace SafetyVault.Wpf.ViewModels
                 }
                 SelectedChecklist = AvailableChecklists.FirstOrDefault();
             }
-            catch (HttpRequestException ex)
+            catch (HttpRequestException)
             {
-                _dialogService.ShowError($"Die Anwendung konnte den Server nicht erreichen. Prüfen Sie, ob die API läuft. - {ex.Message}");
+                _dialogService.ShowError("Die Anwendung konnte den Server nicht erreichen. Prüfen Sie, ob die API läuft.");
             }
-            catch (JsonException ex)
+            catch (JsonException)
             {
-                _dialogService.ShowError($"Die Antwort des Servers war nicht lesbar.- {ex.Message}");
+                _dialogService.ShowError("Die Antwort des Servers war nicht lesbar.");
             }
         }
         private async Task UpdateActualQuantityAsync(ChecklistItem? item, int newQuantity)
@@ -225,17 +225,17 @@ namespace SafetyVault.Wpf.ViewModels
                 item.ActualQuantity = updatedItem.ActualQuantity;
                 item.PackedAt = updatedItem.PackedAt?.LocalDateTime;
             }
-            catch (HttpRequestException ex)
+            catch (HttpRequestException)
             {
-                _dialogService.ShowError($"Der Artikel konnte nicht aktualisiert werden. - {ex.Message}");
+                _dialogService.ShowError("Die Anwendung konnte den Server nicht erreichen. Prüfen Sie, ob die API läuft.");
             }
-            catch (JsonException ex)
+            catch (JsonException)
             {
-                _dialogService.ShowError($"Die Antwort des Servers war nicht lesbar.- {ex.Message}");
+                _dialogService.ShowError("Die Antwort des Servers war nicht lesbar.");
             }
-            catch (InvalidOperationException ex)
+            catch (InvalidOperationException)
             {
-                _dialogService.ShowError($"Fehler beim Aktualisieren des Artikels: {ex.Message}");
+                _dialogService.ShowError("Die Menge konnte nicht aktualisiert werden. Die Antwort des Servers war leer.");
             }
             finally
             {
@@ -259,13 +259,13 @@ namespace SafetyVault.Wpf.ViewModels
                     Items.Add(ToChecklistItem(item));
                 }
             }
-            catch (HttpRequestException ex)
+            catch (HttpRequestException)
             {
-                _dialogService.ShowError($"Die Anwendung konnte den Server nicht erreichen. Prüfen Sie, ob die API läuft. - {ex.Message}");
+                _dialogService.ShowError("Die Anwendung konnte den Server nicht erreichen. Prüfen Sie, ob die API läuft.");
             }
-            catch (JsonException ex)
+            catch (JsonException)
             {
-                _dialogService.ShowError($"Die Antwort des Servers war nicht lesbar.- {ex.Message}");
+                _dialogService.ShowError("Die Antwort des Servers war nicht lesbar.");
             }
             finally
             {
@@ -296,17 +296,17 @@ namespace SafetyVault.Wpf.ViewModels
             {
                 _dialogService.ShowError($"Fehler beim Erstellen der Checkliste: {ex.Message}");
             }
-            catch (HttpRequestException ex)
+            catch (HttpRequestException)
             {
-                _dialogService.ShowError($"Die Anwendung konnte den Server nicht erreichen. Prüfen Sie, ob die API läuft. - {ex.Message}");
+                _dialogService.ShowError("Die Anwendung konnte den Server nicht erreichen. Prüfen Sie, ob die API läuft.");
             }
-            catch (JsonException ex)
+            catch (JsonException)
             {
-                _dialogService.ShowError($"Die Antwort des Servers war nicht lesbar.- {ex.Message}");
+                _dialogService.ShowError("Die Antwort des Servers war nicht lesbar.");
             }
-            catch (InvalidOperationException ex)
+            catch (InvalidOperationException)
             {
-                _dialogService.ShowError($"Fehler beim Erstellen der Checkliste: {ex.Message}");
+                _dialogService.ShowError("Die Checkliste konnte nicht angelegt werden. Die Antwort des Servers war leer.");
             }
             finally
             {
