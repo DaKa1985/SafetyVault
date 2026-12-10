@@ -12,20 +12,24 @@ Web-Client für das Smartphone und das Deployment nach Azure.
 
 ## Funktionen
 
-| Modul              | Beschreibung                                                                                                          | Stand        |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------- | ------------ |
-| Checklisten        | Eigene Checklisten anlegen, Artikel mit Soll- und Ist-Menge zuordnen und als gepackt abhaken                          | ✅ fertig    |
-| Vorräte            | Chargen mit Menge und Mindesthaltbarkeitsdatum erfassen; eine Ampel zeigt, was bald abläuft                           | ✅ fertig    |
-| Benutzerkonten     | Registrierung und Anmeldung per JWT, Login und Logout im Desktop-Client; jeder Benutzer sieht nur seine eigenen Daten | ✅ fertig    |
-| Dokumenten-Tresor  | Wichtige Unterlagen (PDF, JPG, PNG) verschlüsselt im Blob Storage ablegen und wieder abrufen                          | 🚧 in Arbeit |
-| Web-Zugriff        | Checklisten und Dokumente unterwegs per Smartphone oder Browser abrufen (Blazor)                                      | 🗓️ geplant   |
-| Benachrichtigungen | Hinweise auf ablaufende Vorräte (Azure Service Bus)                                                                   | 🗓️ geplant   |
+| Modul              | Beschreibung                                                                                                                        | Stand        |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| Checklisten        | Eigene Checklisten anlegen, Artikel mit Soll- und Ist-Menge zuordnen und als gepackt abhaken                                        | ✅ fertig    |
+| Vorräte            | Chargen mit Menge und Mindesthaltbarkeitsdatum erfassen; eine Ampel zeigt, was bald abläuft                                         | ✅ fertig    |
+| Benutzerkonten     | Registrierung und Anmeldung per JWT, Login und Logout im Desktop-Client; jeder Benutzer sieht nur seine eigenen Daten               | ✅ fertig    |
+| Dokumenten-Tresor  | Wichtige Unterlagen (PDF, JPG, PNG) verschlüsselt hochladen, auflisten, herunterladen und direkt öffnen sowie löschen             | ✅ fertig    |
+| Web-Zugriff        | Checklisten und Dokumente unterwegs per Smartphone oder Browser abrufen (Blazor)                                                    | 🗓️ geplant   |
+| Benachrichtigungen | Hinweise auf ablaufende Vorräte (Azure Service Bus)                                                                                 | 🗓️ geplant   |
 
 ## Screenshots
 
-| Anmeldung                                    | Checklisten                                             | Vorräte                                                    |
-| -------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------- |
-| ![Login-Ansicht](docs/screenshots/login.png) | ![Checklisten-Reiter](docs/screenshots/checklisten.png) | ![Vorrats-Reiter mit Ampel](docs/screenshots/vorraete.png) |
+| Anmeldung                                    | Checklisten                                             |
+| -------------------------------------------- | ------------------------------------------------------- |
+| ![Login-Ansicht](docs/screenshots/login.png) | ![Checklisten-Reiter](docs/screenshots/checklisten.png) |
+
+| Vorräte                                                    | Dokumente                                                         |
+| ---------------------------------------------------------- | ----------------------------------------------------------------- |
+| ![Vorrats-Reiter mit Ampel](docs/screenshots/vorraete.png) | ![Dokumenten-Tresor mit Dateiliste](docs/screenshots/dokumente.png) |
 
 ## Architektur
 
@@ -37,7 +41,7 @@ flowchart LR
     WPF[WPF-Desktop-App<br/>MVVM] -->|HTTPS + JWT| API[ASP.NET Core<br/>Web API]
     WEB[Web-Client<br/>Blazor 🗓️] -.->|HTTPS + JWT| API
     API -->|EF Core| DB[(SQL Server<br/>Docker)]
-    API -->|AES-256-GCM verschlüsselt| BLOB[(Azure Blob Storage<br/>lokal: Azurite 🚧)]
+    API -->|AES-256-GCM verschlüsselt| BLOB[(Azure Blob Storage<br/>lokal: Azurite)]
     API -.-> BUS[Azure<br/>Service Bus 🗓️]
 ```
 
@@ -56,7 +60,7 @@ von API und Clients genutzt.
 - Azure Blob Storage SDK, lokal gegen den Emulator Azurite (Docker)
 - Verschlüsselung mit AES-256-GCM (`System.Security.Cryptography`)
 - Authentifizierung mit JWT, Kennwörter als Hash
-- Unit-Tests mit xUnit
+- Unit-Tests mit xUnit, Systemtests nach Testmatrix
 - Git & GitHub
 
 **Geplant 🗓️**
@@ -87,8 +91,17 @@ von API und Clients genutzt.
 - **Katalog und Regal:** Metadaten (Name, Typ, Größe, Nonce, Tag) liegen in SQL, die verschlüsselte Datei im
   Blob Storage unter einem nichtssagenden Namen `{userId}/{GUID}`. Gespeichert wird nur der Blob-Name, keine Adresse –
   der Wechsel von Azurite zu Azure ist reine Konfiguration.
+- **Dateiprüfung über Magic Bytes:** Die API vertraut weder Dateiendung noch angegebenem Typ, sondern prüft die
+  ersten Bytes der Datei (Positivliste PDF, JPG, PNG; max. 10 MB). Eine umbenannte Textdatei wird mit einer
+  verständlichen Meldung abgelehnt.
+- **Durchdachtes Löschen:** Erst der Datenbankeintrag, dann der Blob. Scheitert der zweite Schritt, bleibt höchstens
+  eine unsichtbare Datei zurück statt eines Eintrags, der ins Leere zeigt.
+- **Robuster Desktop-Client:** Lange Aktionen laufen asynchron, die Oberfläche bleibt bedienbar. Erwartbare Fehler
+  (API nicht erreichbar, Datei gesperrt, ungültige Datei) führen zu verständlichen Meldungen ohne technische Details –
+  nie zum Absturz. Zahlen und Daten erscheinen im deutschen Format.
 - **Login im Desktop-Client:** Der Token wird im gemeinsam genutzten `HttpClient` hinterlegt, Daten werden
-  erst nach der Anmeldung geladen, und beim Abmelden werden Token und Eingabefelder geleert.
+  erst nach der Anmeldung geladen. Der angezeigte Benutzername kommt vom Server. Beim Abmelden werden Token,
+  Eingabefelder **und alle geladenen Daten** geleert, damit der nächste Benutzer nichts vom vorherigen sieht.
 - **Keine Geheimnisse im Repo:** User Secrets und `.env`; die Git-Historie ist mit gitleaks geprüft.
   Bewusst ohne Demo-Benutzer mit festem Kennwort.
 - **Testbare Zeit:** Datumslogik nutzt `TimeProvider`, damit Unit-Tests mit einer festen
@@ -155,7 +168,8 @@ Die Datenbank startet bewusst leer. In Visual Studio `src/SafetyVault.Api/auth.h
 dotnet run --project src\SafetyVault.Wpf
 ```
 
-Mit dem registrierten Benutzer anmelden, eine Checkliste anlegen und loslegen.
+Mit dem registrierten Benutzer anmelden, eine Checkliste anlegen und loslegen. Im Reiter „Dokumente“ lassen sich
+PDF-, JPG- und PNG-Dateien (bis 10 MB) verschlüsselt ablegen.
 
 ### Tests
 
@@ -173,7 +187,7 @@ dotnet test
 - [x] Datenhoheit pro Benutzer, Login und Logout im WPF-Client
 - [x] Eigene Checklisten anlegen
 - [x] Verschlüsselung (AES-256-GCM) und Anbindung an Blob Storage mit Azurite
-- [ ] Dokumente hochladen und abrufen (API + WPF)
+- [x] Dokumente hochladen, abrufen und löschen (API + WPF)
 - [ ] Web-Client mit Blazor (Dokumente und Checklisten abrufen)
 - [ ] Benachrichtigungen über Azure Service Bus
 - [ ] Integrationstests
