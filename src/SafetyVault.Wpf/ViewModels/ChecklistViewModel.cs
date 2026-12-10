@@ -318,6 +318,16 @@ namespace SafetyVault.Wpf.ViewModels
             }
         }
 
+        public void Clear()
+        {
+            Items.Clear();
+            SelectedChecklist = null;
+            AvailableChecklists.Clear();
+            NewChecklistName = string.Empty;
+            NewItemQuantityText = "1";
+            SelectedCatalogItem = null;
+        }
+
         private bool CanIncreaseQuantity(ChecklistItem? item) =>
             !IsBusy && item is not null && !item.IsPacked;
         private async Task IncreaseQuantityAsync(ChecklistItem? item)

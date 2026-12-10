@@ -68,6 +68,7 @@ namespace SafetyVault.Api.Services
             }
 
             var authResponse = _tokenService.GenerateToken(user);
+            authResponse.UserName = user.UserName; // Name aus der DB statt aus der Eingabe - Login kann auch E-Mail sein
             return new LoginUserResult(LoginUserStatus.Success, authResponse);
         }
     }

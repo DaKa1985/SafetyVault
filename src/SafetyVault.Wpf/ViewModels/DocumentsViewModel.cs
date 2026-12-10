@@ -182,5 +182,11 @@ namespace SafetyVault.Wpf.ViewModels
                 IsBusy = false;
             }
         }
+
+        public void Clear()
+        {
+            Documents.Clear();
+            SelectedDocument = null;
+        }
     }
 }

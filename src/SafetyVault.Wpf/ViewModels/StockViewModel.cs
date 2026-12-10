@@ -314,5 +314,16 @@ namespace SafetyVault.Wpf.ViewModels
                 IsBusy = false;
             }
         }
+
+        public void Clear()
+        {
+            StockBatches.Clear();
+            SelectedStockBatch = null;
+            SelectedItemBatches.Clear();
+            SelectedItemTotalQuantity = 0;
+            NewQuantityText = "1";
+            NewBestBefore = null;
+            SelectedCatalogItem = null;
+        }
     }
 }

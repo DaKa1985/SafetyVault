@@ -46,6 +46,8 @@ namespace SafetyVault.Wpf.ViewModels
                 OnPropertyChanged();
             }
         }
+        public string? CurrentUserName => _authApiClient.CurrentUserName;
+
         public AsyncRelayCommand LoginCommand { get; }
 
         public event EventHandler? LoggedIn;

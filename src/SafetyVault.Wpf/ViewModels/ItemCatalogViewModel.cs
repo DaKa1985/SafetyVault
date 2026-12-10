@@ -138,5 +138,14 @@ namespace SafetyVault.Wpf.ViewModels
                 _dialogService.ShowError($"Probleme beim Laden der Artikel - {ex.Message}");
             }
         }
+
+        public void Clear()
+        {
+            NewItemName = string.Empty;
+            NewItemDescription = string.Empty;
+            ClearErrors(nameof(NewItemName));
+            ClearErrors(nameof(NewItemDescription));
+            _itemCatalogStore.Clear();
+        }
     }
 }

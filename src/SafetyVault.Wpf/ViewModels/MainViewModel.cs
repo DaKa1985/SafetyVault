@@ -17,10 +17,12 @@ namespace SafetyVault.Wpf.ViewModels
                     _isLoggedIn = value;
                     OnPropertyChanged();
                     OnPropertyChanged(nameof(IsLoggedOut));
+                    OnPropertyChanged(nameof(CurrentUserName));
                 }
             }
         }
         public bool IsLoggedOut => !IsLoggedIn;
+        public string? CurrentUserName => Login.CurrentUserName;
         public ChecklistViewModel Checklists { get; }
         public ItemCatalogViewModel ItemCatalog { get; }
         public StockViewModel Stock { get; }
@@ -47,6 +49,10 @@ namespace SafetyVault.Wpf.ViewModels
         {
             Login.Logout();
             IsLoggedIn = false;
+            Checklists.Clear();
+            ItemCatalog.Clear();
+            Stock.Clear();
+            Documents.Clear();
         }
         private async void OnLoggedIn(object? sender, EventArgs e)
         {

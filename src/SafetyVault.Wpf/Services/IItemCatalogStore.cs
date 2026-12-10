@@ -7,5 +7,6 @@ namespace SafetyVault.Wpf.Services
     {
         ReadOnlyObservableCollection<ItemDto> Items { get; }
         Task LoadAsync();
+        void Clear();
     }
 }

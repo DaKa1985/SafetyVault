@@ -23,5 +23,10 @@ namespace SafetyVault.Wpf.Services
                 _items.Add(item);
             }
         }
+        
+        public void Clear()
+        {
+            _items.Clear();
+        }
     }
 }
