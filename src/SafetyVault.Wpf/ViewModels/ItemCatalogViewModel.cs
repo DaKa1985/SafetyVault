@@ -4,6 +4,7 @@ using SafetyVault.Wpf.Exceptions;
 using SafetyVault.Wpf.Services;
 using System.Collections.ObjectModel;
 using System.Net.Http;
+using System.Text.Json;
 
 namespace SafetyVault.Wpf.ViewModels
 {
@@ -108,17 +109,21 @@ namespace SafetyVault.Wpf.ViewModels
                 ClearErrors(nameof(NewItemName));
                 ClearErrors(nameof(NewItemDescription));
             }
-            catch (ItemAlreadyExistsException ex)
+            catch (ItemAlreadyExistsException)
             {
-                _dialogService.ShowError($"Artikel konnte nicht erstellt werden: {ex.Message}");
+                _dialogService.ShowError($"Ein Artikel mit dem Namen „{NewItemName.Trim()}“ existiert bereits.");
             }
-            catch (HttpRequestException ex)
+            catch (HttpRequestException)
             {
-                _dialogService.ShowError($"Netzwerkfehler beim Erstellen des Artikels: {ex.Message}");
+                _dialogService.ShowError("Der Artikel konnte nicht angelegt werden, weil der Server nicht erreichbar ist.");
             }
-            catch (Exception ex)
+            catch (JsonException)
             {
-                _dialogService.ShowError($"Unbekannter Fehler beim Erstellen des Artikels: {ex.Message}");
+                _dialogService.ShowError("Der Artikel konnte nicht angelegt werden, weil die Antwort des Servers ungültig war.");
+            }
+            catch (InvalidOperationException)
+            {
+                _dialogService.ShowError("Der Artikel konnte nicht angelegt werden, weil der Server keine Daten zurückgegeben hat.");
             }
             finally
             {
@@ -131,11 +136,14 @@ namespace SafetyVault.Wpf.ViewModels
             try
             {
                 await _itemCatalogStore.LoadAsync();
-
             }
-            catch (Exception ex)
+            catch (HttpRequestException)
             {
-                _dialogService.ShowError($"Probleme beim Laden der Artikel - {ex.Message}");
+                _dialogService.ShowError("Die Artikel konnten nicht geladen werden, weil der Server nicht erreichbar ist.");
+            }
+            catch (JsonException)
+            {
+                _dialogService.ShowError("Die Artikel konnten nicht geladen werden, weil die Antwort des Servers ungültig war.");
             }
         }
 
