@@ -139,13 +139,13 @@ namespace SafetyVault.Wpf.ViewModels
             {
                 await RefreshAsync();
             }
-            catch (HttpRequestException ex)
+            catch (HttpRequestException)
             {
-                _dialogService.ShowError($"Die Anfrage an den Server ist fehlgeschlagen. - {ex.Message}");
+                _dialogService.ShowError("Die Vorräte konnten nicht geladen werden, weil der Server nicht erreichbar ist.");
             }
-            catch (JsonException ex)
+            catch (JsonException)
             {
-                _dialogService.ShowError($"Die Antwort des Servers war nicht lesbar. - {ex.Message}");
+                _dialogService.ShowError("Die Vorräte konnten nicht geladen werden, weil die Antwort des Servers ungültig war.");
             }
             finally
             {
@@ -205,18 +205,22 @@ namespace SafetyVault.Wpf.ViewModels
                 await _stockBatchApiClient.WithdrawAsync(stockBatch.Id, new WithdrawStockBatchDto { Quantity = 1 });
                 await RefreshAsync();
             }
-            catch (InsufficientQuantityException ex)
+            catch (InsufficientQuantityException)
             {
-                _dialogService.ShowError(ex.Message);
+                _dialogService.ShowError("Es ist nicht mehr genug Bestand vorhanden. Die Liste wird neu geladen.");
                 reloadNeeded = true;
             }
-            catch (HttpRequestException ex)
+            catch (HttpRequestException)
             {
-                _dialogService.ShowError($"Die Anfrage an den Server ist fehlgeschlagen. - {ex.Message}");
+                _dialogService.ShowError("Die Entnahme konnte nicht gebucht werden, weil der Server nicht erreichbar ist.");
             }
-            catch (JsonException ex)
+            catch (JsonException)
             {
-                _dialogService.ShowError($"Die Antwort des Servers war nicht lesbar. - {ex.Message}");
+                _dialogService.ShowError("Die Entnahme konnte nicht gebucht werden, weil die Antwort des Servers ungültig war.");
+            }
+            catch (InvalidOperationException)
+            {
+                _dialogService.ShowError("Die Entnahme konnte nicht gebucht werden, weil der Server keine Daten zurückgegeben hat.");
             }
             finally
             {
@@ -249,13 +253,17 @@ namespace SafetyVault.Wpf.ViewModels
                 });
                 await RefreshAsync();
             }
-            catch (HttpRequestException ex)
+            catch (HttpRequestException)
             {
-                _dialogService.ShowError($"Die Anfrage an den Server ist fehlgeschlagen. - {ex.Message}");
+                _dialogService.ShowError("Die Einbuchung konnte nicht gespeichert werden, weil der Server nicht erreichbar ist.");
             }
-            catch (JsonException ex)
+            catch (JsonException)
             {
-                _dialogService.ShowError($"Die Antwort des Servers war nicht lesbar. - {ex.Message}");
+                _dialogService.ShowError("Die Einbuchung konnte nicht gespeichert werden, weil die Antwort des Servers ungültig war.");
+            }
+            catch (InvalidOperationException)
+            {
+                _dialogService.ShowError("Die Einbuchung konnte nicht gespeichert werden, weil der Server keine Daten zurückgegeben hat.");
             }
             finally
             {
@@ -301,13 +309,17 @@ namespace SafetyVault.Wpf.ViewModels
                 SelectedCatalogItem = null;
                 await RefreshAsync();
             }
-            catch (HttpRequestException ex)
+            catch (HttpRequestException)
             {
-                _dialogService.ShowError($"Die Anfrage an den Server ist fehlgeschlagen. - {ex.Message}");
+                _dialogService.ShowError("Die Einbuchung konnte nicht gespeichert werden, weil der Server nicht erreichbar ist.");
             }
-            catch (JsonException ex)
+            catch (JsonException)
             {
-                _dialogService.ShowError($"Die Antwort des Servers war nicht lesbar. - {ex.Message}");
+                _dialogService.ShowError("Die Einbuchung konnte nicht gespeichert werden, weil die Antwort des Servers ungültig war.");
+            }
+            catch (InvalidOperationException)
+            {
+                _dialogService.ShowError("Die Einbuchung konnte nicht gespeichert werden, weil der Server keine Daten zurückgegeben hat.");
             }
             finally
             {
